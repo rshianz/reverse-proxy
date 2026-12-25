@@ -90,7 +90,7 @@ stack.
 
 | Part | Technology | Note |
 |---|---|---|
-| Reverse proxy | Python 3.12, standard library only: `socket`, `threading`, `dataclasses`, `typing` | no HTTP library; only raw sockets and I/O control, as the PDF requires |
+| Reverse proxy | Python 3.12, standard library only: `socket`, `threading`, `dataclasses`, `typing` | no HTTP library; only raw sockets and I/O control |
 | Config parsing | PyYAML 6.0.3 (`proxy/requirements.txt`) | data format library, not an HTTP library; installed with pip when the proxy image is built |
 | Frontends, shared backend | Python 3.12 `http.server` + `urllib` | ordinary destination services; the prohibition applies to the proxy |
 | SSH destination | real `sshd` (Alpine `openssh`) | receives the tunnel through the proxy |
@@ -146,7 +146,7 @@ cn_prj_python/
 
 ## 7. Docker installation requirements
 
-* Linux host (tested on Ubuntu 24.04) or Docker Desktop.
+* Linux host (tested on Ubuntu 24.04-26.04) or Docker Desktop.
 * The user running the commands must be allowed to talk to the Docker daemon
   (be in the `docker` group or use `sudo`).
 * Base images used by the Dockerfiles: `python:3.12-slim` and `alpine:3.21`.
