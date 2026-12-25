@@ -1,0 +1,131 @@
+# =============================================================================
+# Reverse proxy Phase 1 (Python) - authoritative configuration file.
+#
+# This is the file the running proxy reads. It is bind-mounted into the
+# `proxy` container at /app/config/proxy.yaml, so editing it on the host and
+# restarting the proxy (no rebuild) is enough to change the running behaviour.
+# =============================================================================
+
+listeners:
+  # HTTP reverse proxy listener (plain TCP socket, HTTP/1.1 implemented by us).
+  http:
+    address: "0.0.0.0"
+    port: 8080
+
+  # Raw TCP listener that carries SSH traffic to the sshd server.
+  ssh:
+    address: "0.0.0.0"
+    port: 2222
+
+http:
+  # Routes are evaluated in this order, but precedence is deterministic:
+  # exact host > wildcard host, then longest matching path prefix, then the
+  # order in this file. A route matches a path on a segment boundary, so
+  # "/website" matches "/website" and "/website/large" but not "/website2".
+  routes:
+    # ---- Domain based routing: the same path, two different domains. ----
+    - domain: "myapp.ir"
+      path: "/test"
+      upstream_group: "frontend_one"
+
+    - domain: "meow.ir"
+      path: "/test"
+      upstream_group: "frontend_two"
+
+    # ---- Path based routing: the same domain, two different paths. ----
+    - domain: "myapp.ir"
+      path: "/website"
+      upstream_group: "frontend_one"
+
+    - domain: "myapp.ir"
+      path: "/meow"
+      upstream_group: "frontend_two"
+
+    # The same path on the second domain goes to the second frontend.
+    - domain: "meow.ir"
+      path: "/website"
+      upstream_group: "frontend_two"
+
+    # ---- Round-Robin load balancing (two servers in one group). ----
+    - domain: "myapp.ir"
+      path: "/lb"
+      upstream_group: "website_frontends"
+
+    # ---- POST / request body and response streaming tests. ----
+    - domain: "myapp.ir"
+      path: "/api"
+      upstream_group: "frontend_one"
+
+    - domain: "myapp.ir"
+      path: "/stream"
+      upstream_group: "website_frontends"
+
+    # ---- Shared backend reached through the second frontend. ----
+    - domain: "meow.ir"
+      path: "/backend-info"
+      upstream_group: "frontend_two"
+
+    # ---- Connection-specific header processing (request + response). ----
+    - domain: "myapp.ir"
+      path: "/headers"
+      upstream_group: "frontend_one"
+
+    # ---- Rate limit demonstration route. ----
+    - domain: "myapp.ir"
+      path: "/rl"
+      upstream_group: "frontend_one"
+
+    # ---- Backend failure isolation: stop frontend1 and this route returns 502.
+    - domain: "myapp.ir"
+      path: "/fail"
+      upstream_group: "frontend_one"
+
+upstreams:
+  # Two distinct frontends: the round-robin sequence is 1, 2, 1, 2, ...
+  website_frontends:
+    policy: "round_robin"
+    servers:
+      - address: "frontend1"
+        port: 80
+      - address: "frontend2"
+        port: 80
+
+  # Single-server groups used where the routing demo must be deterministic.
+  frontend_one:
+    policy: "round_robin"
+    servers:
+      - address: "frontend1"
+        port: 80
+
+  frontend_two:
+    policy: "round_robin"
+    servers:
+      - address: "frontend2"
+        port: 80
+
+ssh:
+  # Raw TCP destination for the SSH listener. Bytes are forwarded unchanged.
+  destination:
+    address: "ssh-server"
+    port: 22
+
+rate_limit:
+  algorithm: "fixed_window"
+  requests: 3
+  window: "1m"
+
+logging:
+  file: "/app/logs/proxy.log"
+  also_stdout: true
+
+timeouts:
+  connect: "5s"
+  client_header: "15s"
+  backend_header: "30s"
+  idle: "60s"
+  shutdown: "10s"
+
+limits:
+  max_header_bytes: 65536
+  max_body_bytes: 16777216
+  max_connections: 512

@@ -1,0 +1,167 @@
+# =============================================================================
+# Reverse Proxy - Phase 1 (Python implementation)
+#
+# The complete environment, started with a single command:
+#
+#     docker compose up --build
+#
+# Seven required logical nodes:
+#   1. proxy        - custom Python reverse proxy (built from ./proxy/Dockerfile)
+#   2. client1      - client container 1
+#   3. client2      - client container 2
+#   4. frontend1    - first destination web server
+#   5. frontend2    - second destination web server (distinguishable HTML)
+#   6. backend      - shared backend service used by both frontends
+#   7. ssh-server   - real sshd destination for the raw TCP tunnel
+#
+# Only the proxy carries the simulated domain aliases (myapp.ir / meow.ir).
+# Container names are prefixed with py- to mark the Python stack.
+# =============================================================================
+name: reverse-proxy-phase1-python
+
+services:
+  # ---------------------------------------------------------------- proxy ----
+  proxy:
+    build:
+      context: ./proxy
+      dockerfile: Dockerfile
+    container_name: py-proxy
+    hostname: proxy
+    environment:
+      # Which mounted configuration file the proxy reads. Defaults to the
+      # shipped file; the automated scenarios point it at generated variants
+      # (e.g. a raised rate-limit ceiling) without rebuilding the image.
+      CONFIG_PATH: ${PROXY_CONFIG_PATH:-/app/config/proxy.yaml}
+    ports:
+      # The HTTP listener is published as a range so that the configuration
+      # reload demonstration (change listeners.http.port, restart the proxy,
+      # no rebuild) works without editing this file.
+      - "8080-8090:8080-8090"
+      # Raw TCP / SSH listener.
+      - "2222:2222"
+    volumes:
+      # The authoritative configuration file is read from the host.
+      - ./config:/app/config:ro
+      # Persistent log storage, mounted as a Docker volume.
+      - proxy-logs:/app/logs
+    networks:
+      proxy-net:
+        aliases:
+          - myapp.ir
+          - meow.ir
+    depends_on:
+      frontend1:
+        condition: service_healthy
+      frontend2:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+      ssh-server:
+        condition: service_started
+
+  # ------------------------------------------------------------ frontend1 ----
+  frontend1:
+    build:
+      context: ./frontends
+      dockerfile: frontend1/Dockerfile
+    container_name: py-frontend1
+    hostname: frontend1
+    environment:
+      FRONTEND_NAME: frontend1
+      BACKEND_URL: http://backend:9000
+    networks:
+      - proxy-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import socket; s=socket.create_connection(('127.0.0.1', 80), 2); s.close()\" || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 3s
+
+  # ------------------------------------------------------------ frontend2 ----
+  frontend2:
+    build:
+      context: ./frontends
+      dockerfile: frontend2/Dockerfile
+    container_name: py-frontend2
+    hostname: frontend2
+    environment:
+      FRONTEND_NAME: frontend2
+      BACKEND_URL: http://backend:9000
+    networks:
+      - proxy-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import socket; s=socket.create_connection(('127.0.0.1', 80), 2); s.close()\" || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 3s
+
+  # -------------------------------------------------------------- backend ----
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: py-backend
+    hostname: shared-backend
+    environment:
+      PORT: "9000"
+    networks:
+      - proxy-net
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import socket; s=socket.create_connection(('127.0.0.1', 9000), 2); s.close()\" || exit 1"]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+      start_period: 3s
+
+  # ----------------------------------------------------------- ssh-server ----
+  ssh-server:
+    build:
+      context: ./ssh
+      dockerfile: Dockerfile
+    container_name: py-ssh-server
+    hostname: ssh-backend
+    networks:
+      - proxy-net
+
+  # -------------------------------------------------------------- clients ----
+  client1:
+    build:
+      context: ./clients
+      dockerfile: Dockerfile
+    container_name: py-client1
+    hostname: client1
+    command: ["sleep", "infinity"]
+    volumes:
+      # Throwaway test key for the SSH demonstration.
+      - ./ssh/keys/id_ed25519:/root/.ssh/id_ed25519:ro
+    networks:
+      - proxy-net
+    depends_on:
+      proxy:
+        condition: service_started
+
+  client2:
+    build:
+      context: ./clients
+      dockerfile: Dockerfile
+    container_name: py-client2
+    hostname: client2
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./ssh/keys/id_ed25519:/root/.ssh/id_ed25519:ro
+    networks:
+      - proxy-net
+    depends_on:
+      proxy:
+        condition: service_started
+
+networks:
+  proxy-net:
+    name: reverse-proxy-phase1-python-net
+    driver: bridge
+
+volumes:
+  proxy-logs:
+    name: reverse-proxy-phase1-python-logs

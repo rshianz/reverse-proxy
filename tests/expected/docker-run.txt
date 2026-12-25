@@ -1,0 +1,337 @@
+=== BUILD AND START (docker compose up --build -d) ===
+time="2026-12-22T19:47:07+03:30" level=warning msg="buildx Docker CLI plugin not found: falling back to the classic builder. BuildKit-only build features (multi-arch, secrets, ssh, additional contexts, ...) will not be available"
+ Image reverse-proxy-phase1-python-frontend2 Building 
+ Image reverse-proxy-phase1-python-backend Building 
+ Image reverse-proxy-phase1-python-frontend1 Building 
+ Image reverse-proxy-phase1-python-ssh-server Building 
+ Image reverse-proxy-phase1-python-backend Building 
+ Image reverse-proxy-phase1-python-frontend2 Building 
+ Image reverse-proxy-phase1-python-ssh-server Building 
+ Image reverse-proxy-phase1-python-frontend1 Building 
+Sending build context to Docker daemon  1.814kB
+Sending build context to Docker daemon  1.175kB
+Sending build context to Docker daemon  3.589kB
+Sending build context to Docker daemon  3.589kB
+Step 1/9 : FROM python:3.12-slim
+ ---> 9cbfea842643
+Step 2/9 : RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+Step 1/8 : FROM alpine:3.21
+ ---> e50d940e9d2c
+Step 2/8 : RUN apk add --no-cache openssh     && adduser -D -s /bin/sh tunnel     && echo 'tunnel:phase1pass' | chpasswd     && mkdir -p /home/tunnel/.ssh     && chmod 700 /home/tunnel/.ssh     && ssh-keygen -A
+Step 1/9 : FROM python:3.12-slim
+ ---> Using cache
+ ---> a11fcf86100c
+Step 3/8 : COPY sshd_config /etc/ssh/sshd_config
+ ---> 9cbfea842643
+Step 1/9 : FROM python:3.12-slim
+Step 2/9 : RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+ ---> Using cache
+ ---> 6d38bf680c25
+Step 4/8 : COPY keys/id_ed25519.pub /home/tunnel/.ssh/authorized_keys
+ ---> Using cache
+ ---> 1a490ff14178
+Step 3/9 : WORKDIR /app
+ ---> 9cbfea842643
+Step 2/9 : RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app
+ ---> Using cache
+ ---> a51156de2b86
+Step 5/8 : RUN chown -R tunnel:tunnel /home/tunnel/.ssh     && chmod 600 /home/tunnel/.ssh/authorized_keys
+ ---> Using cache
+ ---> 829d5e4f85bc
+Step 4/9 : COPY main.py /app/main.py
+ ---> Using cache
+ ---> 1cf032bcd069
+Step 6/8 : EXPOSE 22
+ ---> Using cache
+ ---> 6643af0fd671
+Step 7/8 : CMD ["/usr/sbin/sshd", "-D", "-e"]
+ ---> Using cache
+ ---> 7c4586d37f63
+Step 8/8 : LABEL com.docker.compose.image.builder=classic
+ ---> Using cache
+ ---> 83e87ba27c16
+Successfully built 83e87ba27c16
+ ---> Using cache
+ ---> 1a490ff14178
+Step 3/9 : WORKDIR /app
+Successfully tagged reverse-proxy-phase1-python-ssh-server:latest
+ Image reverse-proxy-phase1-python-ssh-server Built 
+ Image reverse-proxy-phase1-python-ssh-server Built 
+ ---> Using cache
+ ---> 1a490ff14178
+Step 3/9 : WORKDIR /app
+ ---> Using cache
+ ---> 829d5e4f85bc
+Step 4/9 : COPY frontend/frontend.py /app/frontend.py
+ ---> Using cache
+ ---> 829d5e4f85bc
+Step 4/9 : COPY frontend/frontend.py /app/frontend.py
+ ---> Using cache
+ ---> 8fba4c7ba124
+Step 5/9 : ENV FRONTEND_NAME=frontend1     BACKEND_URL=http://backend:9000     PORT=80     PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1
+ ---> Using cache
+ ---> 8fba4c7ba124
+Step 5/9 : ENV FRONTEND_NAME=frontend2     BACKEND_URL=http://backend:9000     PORT=80     PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1
+ ---> Using cache
+ ---> 38c5704a4a2a
+Step 6/9 : USER app
+ ---> Using cache
+ ---> 757168c0673e
+Step 7/9 : EXPOSE 80
+ ---> Using cache
+ ---> 141e063d3412
+Step 8/9 : ENTRYPOINT ["python3", "/app/frontend.py"]
+ ---> Using cache
+ ---> 3122fa1a4233
+Step 9/9 : LABEL com.docker.compose.image.builder=classic
+ ---> Using cache
+ ---> 3a0ba96b9f2e
+Successfully built 3a0ba96b9f2e
+Successfully tagged reverse-proxy-phase1-python-frontend2:latest
+ Image reverse-proxy-phase1-python-frontend2 Built 
+ Image reverse-proxy-phase1-python-frontend2 Built 
+ ---> Running in a636d30107e9
+ ---> 0cbc87b3e78f
+Step 5/9 : ENV PORT=9000     PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1
+ ---> Running in eccc76635118
+ ---> Removed intermediate container a636d30107e9
+ ---> 347efd4dd43d
+Step 6/9 : USER app
+ ---> Running in 3d0ccc0dc14e
+ ---> Removed intermediate container eccc76635118
+ ---> a2c724c5128f
+Step 6/9 : USER app
+ ---> Running in f08908253e86
+ ---> Removed intermediate container 3d0ccc0dc14e
+ ---> 5db6be80ed55
+Step 7/9 : EXPOSE 80
+ ---> Running in 7e8bcd2fd804
+ ---> Removed intermediate container f08908253e86
+ ---> b5f2d77ab13f
+Step 7/9 : EXPOSE 9000
+ ---> Running in 7b3416a807f1
+ ---> Removed intermediate container 7e8bcd2fd804
+ ---> 4f72d9b97425
+Step 8/9 : ENTRYPOINT ["python3", "/app/frontend.py"]
+ ---> Running in 6ae39770c313
+ ---> Removed intermediate container 7b3416a807f1
+ ---> 3beafaa7bd3a
+Step 8/9 : ENTRYPOINT ["python3", "/app/main.py"]
+ ---> Running in 2c435c03ffc0
+ ---> Removed intermediate container 6ae39770c313
+ ---> be0b55273839
+Step 9/9 : LABEL com.docker.compose.image.builder=classic
+ ---> Running in e087b2d01295
+ ---> Removed intermediate container 2c435c03ffc0
+ ---> 2cdf82c0bb9b
+Step 9/9 : LABEL com.docker.compose.image.builder=classic
+ ---> Running in 9ab947ed5e72
+ ---> Removed intermediate container e087b2d01295
+ ---> dd4ce17771d2
+Successfully built dd4ce17771d2
+Successfully tagged reverse-proxy-phase1-python-frontend1:latest
+ Image reverse-proxy-phase1-python-frontend1 Built 
+ Image reverse-proxy-phase1-python-frontend1 Built 
+ ---> Removed intermediate container 9ab947ed5e72
+ ---> f28c257cb3b4
+Successfully built f28c257cb3b4
+Successfully tagged reverse-proxy-phase1-python-backend:latest
+ Image reverse-proxy-phase1-python-backend Built 
+ Image reverse-proxy-phase1-python-backend Built 
+ Image reverse-proxy-phase1-python-proxy Building 
+ Image reverse-proxy-phase1-python-proxy Building 
+Sending build context to Docker daemon  32.93kB
+Step 1/12 : FROM python:3.12-slim
+ ---> 9cbfea842643
+Step 2/12 : RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin app     && mkdir -p /app/config /app/logs     && chown -R app:app /app
+ ---> Using cache
+ ---> ccae96d27d49
+Step 3/12 : WORKDIR /app
+ ---> Using cache
+ ---> 7d4aafd185ea
+Step 4/12 : COPY requirements.txt ./
+ ---> Using cache
+ ---> e1ef40d6dad9
+Step 5/12 : RUN pip install --no-cache-dir -r requirements.txt
+ ---> Using cache
+ ---> 6d68fba34c3f
+Step 6/12 : COPY main.py ./
+ ---> Using cache
+ ---> 4526cbc4fbf0
+Step 7/12 : COPY reverseproxy ./reverseproxy
+ ---> 2ea31a46a371
+Step 8/12 : ENV CONFIG_PATH=/app/config/proxy.yaml     PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1
+ ---> Running in 0bb46da04c16
+ ---> Removed intermediate container 0bb46da04c16
+ ---> 10accf788cc3
+Step 9/12 : USER app
+ ---> Running in baeb007eeac1
+ ---> Removed intermediate container baeb007eeac1
+ ---> 39088fe0b721
+Step 10/12 : EXPOSE 8080 2222
+ ---> Running in 078cae89530a
+ ---> Removed intermediate container 078cae89530a
+ ---> 456a882bf521
+Step 11/12 : ENTRYPOINT ["python3", "main.py"]
+ ---> Running in 2c5f6e047397
+ ---> Removed intermediate container 2c5f6e047397
+ ---> cde6ec81bf5c
+Step 12/12 : LABEL com.docker.compose.image.builder=classic
+ ---> Running in 9782dd029871
+ ---> Removed intermediate container 9782dd029871
+ ---> c5d94204c737
+Successfully built c5d94204c737
+Successfully tagged reverse-proxy-phase1-python-proxy:latest
+ Image reverse-proxy-phase1-python-proxy Built 
+ Image reverse-proxy-phase1-python-proxy Built 
+ Image reverse-proxy-phase1-python-client2 Building 
+ Image reverse-proxy-phase1-python-client1 Building 
+ Image reverse-proxy-phase1-python-client1 Building 
+ Image reverse-proxy-phase1-python-client2 Building 
+Sending build context to Docker daemon     504B
+Sending build context to Docker daemon     504B
+Step 1/5 : FROM alpine:3.21
+Step 1/5 : FROM alpine:3.21
+ ---> e50d940e9d2c
+Step 2/5 : RUN apk add --no-cache bash curl openssh-client jq ca-certificates     && mkdir -p /root/.ssh     && chmod 700 /root/.ssh     && printf 'Host *\n    StrictHostKeyChecking no\n    UserKnownHostsFile /dev/null\n    LogLevel ERROR\n' > /root/.ssh/config     && chmod 600 /root/.ssh/config
+ ---> e50d940e9d2c
+Step 2/5 : RUN apk add --no-cache bash curl openssh-client jq ca-certificates     && mkdir -p /root/.ssh     && chmod 700 /root/.ssh     && printf 'Host *\n    StrictHostKeyChecking no\n    UserKnownHostsFile /dev/null\n    LogLevel ERROR\n' > /root/.ssh/config     && chmod 600 /root/.ssh/config
+ ---> Using cache
+ ---> d88dedad8c35
+Step 3/5 : WORKDIR /root
+ ---> Using cache
+ ---> d88dedad8c35
+Step 3/5 : WORKDIR /root
+ ---> Using cache
+ ---> 9040d88e15be
+Step 4/5 : CMD ["sleep", "infinity"]
+ ---> Using cache
+ ---> 9040d88e15be
+Step 4/5 : CMD ["sleep", "infinity"]
+ ---> Using cache
+ ---> 954acf140feb
+Step 5/5 : LABEL com.docker.compose.image.builder=classic
+ ---> Using cache
+ ---> 954acf140feb
+Step 5/5 : LABEL com.docker.compose.image.builder=classic
+ ---> Using cache
+ ---> 6b9684a4d03c
+ ---> Using cache
+ ---> 6b9684a4d03c
+Successfully built 6b9684a4d03c
+Successfully built 6b9684a4d03c
+Successfully tagged reverse-proxy-phase1-python-client1:latest
+ Image reverse-proxy-phase1-python-client1 Built 
+ Image reverse-proxy-phase1-python-client1 Built 
+Successfully tagged reverse-proxy-phase1-python-client2:latest
+ Image reverse-proxy-phase1-python-client2 Built 
+ Image reverse-proxy-phase1-python-client2 Built 
+ Container py-ssh-server Running 
+ Container py-client2 Running 
+ Container py-frontend2 Running 
+ Container py-frontend1 Recreate 
+ Container py-backend Recreate 
+ Container py-frontend1 Recreated 
+ Container py-backend Recreated 
+ Container py-proxy Recreate 
+ Container py-proxy Recreated 
+ Container py-client1 Recreate 
+ Container py-client1 Recreated 
+ Container py-frontend1 Starting 
+ Container py-backend Starting 
+ Container py-frontend2 Waiting 
+ Container py-frontend2 Healthy 
+ Container py-frontend1 Started 
+ Container py-frontend1 Waiting 
+ Container py-backend Started 
+ Container py-backend Waiting 
+ Container py-frontend1 Healthy 
+ Container py-backend Healthy 
+ Container py-proxy Starting 
+ Container py-proxy Started 
+ Container py-client1 Starting 
+ Container py-client1 Started 
+
+=== docker compose ps ===
+NAME            IMAGE                                    COMMAND                  SERVICE      CREATED          STATUS                   PORTS
+py-backend      reverse-proxy-phase1-python-backend      "python3 /app/main.py"   backend      21 seconds ago   Up 7 seconds (healthy)   9000/tcp
+py-client1      reverse-proxy-phase1-python-client1      "sleep infinity"         client1      19 seconds ago   Up Less than a second    
+py-client2      reverse-proxy-phase1-python-client2      "sleep infinity"         client2      4 minutes ago    Up 4 minutes             
+py-frontend1    reverse-proxy-phase1-python-frontend1    "python3 /app/fronte…"   frontend1    21 seconds ago   Up 8 seconds (healthy)   80/tcp
+py-frontend2    reverse-proxy-phase1-python-frontend2    "python3 /app/fronte…"   frontend2    4 minutes ago    Up 4 minutes (healthy)   80/tcp
+py-proxy        reverse-proxy-phase1-python-proxy        "python3 main.py"        proxy        20 seconds ago   Up 1 second              0.0.0.0:2222->2222/tcp, [::]:2222->2222/tcp, 0.0.0.0:8080-8090->8080-8090/tcp, [::]:8080-8090->8080-8090/tcp
+py-ssh-server   reverse-proxy-phase1-python-ssh-server   "/usr/sbin/sshd -D -e"   ssh-server   4 minutes ago    Up 4 minutes             22/tcp
+  -> switching the proxy to /app/config/proxy.functional.yaml (HTTP port 8080)
+
+=== TEST 1: start up and configuration-driven listener port ===
+PASS  myapp.ir/test is served through the proxy
+  -> switching the proxy to /app/config/proxy.port8081.yaml (HTTP port 8081)
+PASS  after changing listeners.http.port to 8081 and restarting, the new port serves traffic (no rebuild)
+PASS  the old port is no longer served
+  -> switching the proxy to /app/config/proxy.functional.yaml (HTTP port 8080)
+
+=== TEST 2: domain based and path based routing (from the client containers) ===
+PASS  myapp.ir/test -> frontend1
+PASS  meow.ir/test  -> frontend2
+PASS  myapp.ir/website -> frontend1
+PASS  myapp.ir/meow    -> frontend2
+PASS  unknown path returns 404
+
+=== TEST 3: POST request body and response forwarding ===
+PASS  frontend received the complete 23-byte body
+PASS  shared backend received the same body
+PASS  frontend2 reaches the shared backend
+PASS  4 MiB streamed response arrives completely
+
+=== TEST 4: connection-specific headers (RFC 9110 section 7.6.1) ===
+PASS  X-Test was removed before reaching the frontend
+PASS  Connection was removed before reaching the frontend
+PASS  X-Forwarded-For carries the client container IP
+PASS  response X-Test was stripped
+PASS  response Connection: X-Test was stripped
+PASS  ordinary response header was preserved
+
+=== TEST 5: round-robin load balancing ===
+PASS  four consecutive requests alternate 1,2,1,2
+
+=== TEST 6: per-client-IP fixed-window rate limiting (shipped 3/min) ===
+  -> switching the proxy to /app/config/proxy.yaml (HTTP port 8080)
+PASS  client1: three requests succeed then the fourth is 429
+PASS  client2 has an independent allowance
+  waiting 65s for the fixed window to expire ...
+PASS  client1 is allowed again after the window expires
+  -> switching the proxy to /app/config/proxy.functional.yaml (HTTP port 8080)
+
+=== TEST 7: SSH forwarding through the raw TCP tunnel, concurrent with HTTP ===
+PASS  ssh through the proxy reaches the sshd backend hostname
+PASS  HTTP is still answered while the SSH session is open
+PASS  the SSH session finished successfully after the HTTP request
+
+=== TEST 8: backend failure isolation and HTTP 502 ===
+PASS  route is healthy before the failure
+PASS  stopped frontend1 -> 502 Bad Gateway
+PASS  the other frontend still answers
+
+=== TEST 9: persistent logs and request correlation ===
+PASS  response carried request id d9a6321039c583cd
+PASS  log contains event=request_received
+PASS  log contains event=route_selected
+PASS  log contains event=upstream_selected
+PASS  log contains event=forwarded
+PASS  log contains event=response_received
+PASS  log contains event=completed
+--- complete trace from /app/logs/proxy.log ---
+ts=2026-12-22T16:19:15.367Z event=request_received request_id=d9a6321039c583cd client_ip=172.18.0.8 method=GET target=/test host=myapp.ir:8080 version=HTTP/1.1 connection_type=http
+ts=2026-12-22T16:19:15.367Z event=route_selected request_id=d9a6321039c583cd domain=myapp.ir path=/test upstream_group=frontend_one
+ts=2026-12-22T16:19:15.367Z event=upstream_selected request_id=d9a6321039c583cd upstream_group=frontend_one upstream=frontend1:80
+ts=2026-12-22T16:19:15.367Z event=forwarded request_id=d9a6321039c583cd upstream=frontend1:80 bytes_out=199
+ts=2026-12-22T16:19:15.371Z event=response_received request_id=d9a6321039c583cd status=200 upstream=frontend1:80
+ts=2026-12-22T16:19:15.371Z event=completed request_id=d9a6321039c583cd client_ip=172.18.0.8 method=GET target=/test status=200 upstream=frontend1:80 bytes_out=789 duration_ms=4 keep_alive=True
+PASS  rate limiting is logged
+PASS  backend failure is logged
+PASS  successful requests are logged
+PASS  SSH tunnel connections are logged
+
+=== SUMMARY ===
+passed: 39   failed: 0
+evidence: /home/arshianazari/Desktop/cn_prj_python/tests/expected/docker-run.txt
